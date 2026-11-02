@@ -8,7 +8,7 @@ export default function ProviderCard({ provider, connected, accountLabel, onConn
   const names = { github: "GitHub", vercel: "Vercel", render: "Render" };
   const descriptions = { github: "Source control", vercel: "Deployment platform", render: "Cloud hosting" };
   const hints = {
-    github: "Use a fine-grained personal access token with read-only repository metadata access.",
+    github: "Use a fine-grained token with Repository metadata: Read. Add Contents: Read to enrich commit messages and authors.",
     vercel: "Use a Vercel access token with read access to projects and deployments.",
     render: "Use a Render API key with read access to your services."
   };

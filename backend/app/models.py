@@ -90,3 +90,36 @@ class Integration(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
+
+
+class Deployment(Base):
+    """A provider deployment snapshot, uniquely identified by its Vercel deployment ID."""
+
+    __tablename__ = "deployments"
+    __table_args__ = (
+        UniqueConstraint("owner_id", "provider", "provider_deployment_id",
+                         name="uq_deployment_owner_provider_external_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id", ondelete="SET NULL"), nullable=True, index=True)
+    service_id: Mapped[int | None] = mapped_column(ForeignKey("services.id", ondelete="SET NULL"), nullable=True, index=True)
+    provider: Mapped[str] = mapped_column(String(30), default="vercel")
+    provider_deployment_id: Mapped[str] = mapped_column(String(255))
+    provider_project_id: Mapped[str] = mapped_column(String(255), default="")
+    provider_project_name: Mapped[str] = mapped_column(String(255), default="")
+    deployment_url: Mapped[str] = mapped_column(String(2048), default="")
+    target: Mapped[str] = mapped_column(String(40), default="")
+    state: Mapped[str] = mapped_column(String(40), default="unknown", index=True)
+    repository: Mapped[str] = mapped_column(String(500), default="", index=True)
+    repository_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    branch: Mapped[str] = mapped_column(String(255), default="")
+    commit_sha: Mapped[str] = mapped_column(String(64), default="", index=True)
+    commit_message: Mapped[str] = mapped_column(Text, default="")
+    commit_author: Mapped[str] = mapped_column(String(255), default="")
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    ready_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    release_assessment: Mapped[str] = mapped_column(String(40), default="not_assessed")
+    release_summary: Mapped[str] = mapped_column(Text, default="")

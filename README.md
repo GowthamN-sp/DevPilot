@@ -3,7 +3,7 @@
 A freelancer-focused application monitoring, incident investigation and controlled recovery workspace.
 
 ## Status
-This repository is a runnable, production-oriented MVP foundation. Authentication, application/service management, HTTP monitoring, incident lifecycle, dashboard metrics, local demo recovery and audit events are implemented. Provider integrations and external AI investigation are extension points, not falsely represented as complete.
+This repository is a runnable, production-oriented MVP foundation. Authentication, application/service management, HTTP monitoring, incident lifecycle, dashboard metrics, local demo recovery and audit events are implemented. GitHub/Vercel integrations and Vercel deployment history are implemented; external AI investigation remains an extension point.
 
 ## Stack
 - Frontend: React, Vite, JavaScript, React Router, Recharts, Lucide
@@ -71,3 +71,4 @@ npm run build
 3. Isolated patch generation and GitHub PR workflow
 4. Remote recovery through scoped provider APIs / installed agents
 5. Teams, billing, notifications, rate limits and SaaS deployment hardening
+\n\n## Phase 3 — Deployment Intelligence\nSee [Phase 3 setup and matching behavior](docs/PHASE3-DEPLOYMENT-INTELLIGENCE.md). Apply migrations with `alembic upgrade head` before restarting the backend.\n

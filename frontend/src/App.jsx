@@ -5,7 +5,7 @@ import MonitoringPage from "./features/pages/MonitoringPage";
 import IncidentsPage from "./features/pages/IncidentsPage";
 import ServiceMapPage from "./features/pages/ServiceMapPage";
 import AIInvestigationPage from "./features/pages/AIInvestigationPage";
-import DeploymentsPage from "./features/pages/DeploymentsPage";
+import DeploymentsPage from "./features/deployments/pages/DeploymentsPage";
 import RecoveryPage from "./features/pages/RecoveryPage";
 import LogsPage from "./features/pages/LogsPage";
 import StatusPage from "./features/pages/StatusPage";
