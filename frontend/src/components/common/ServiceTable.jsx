@@ -55,7 +55,7 @@ export default function ServiceTable({
               <td><span className="type-tag">{service.service_type}</span></td>
               <td>
                 <span className={`status-pill ${statusColor(service.status)}`}>
-                  <i />{service.status}
+                  <i />{service.simulated ? `Simulated ${service.status}` : service.stale ? `Stale (${service.status})` : service.status}
                 </span>
               </td>
               <td>
@@ -65,25 +65,26 @@ export default function ServiceTable({
               </td>
               <td>
                 {service.last_checked_at
-                  ? new Date(service.last_checked_at).toLocaleTimeString()
+                  ? new Date(service.last_checked_at).toLocaleString()
                   : "Waiting"}
               </td>
               <td>
                 <div className="row-actions">
-                  <button className="icon-btn" title="Run health check" onClick={() => onCheck(service.id)}>
+                  <button disabled={service.read_only} className="icon-btn" title="Run health check" onClick={() => onCheck(service.id)}>
                     <RefreshCw size={15} />
                   </button>
                   <button
+                    disabled={service.read_only}
                     className="icon-btn"
                     title={service.enabled ? "Pause monitoring" : "Resume monitoring"}
                     onClick={() => onToggle(service)}
                   >
                     {service.enabled ? <Moon size={15} /> : <Activity size={15} />}
                   </button>
-                  <button className="icon-btn" title="View logs" onClick={() => onLogs(service)}>
+                  <button disabled={service.read_only} className="icon-btn" title="View logs" onClick={() => onLogs(service)}>
                     <Terminal size={15} />
                   </button>
-                  <button className="icon-btn danger-hover" title="Remove service" onClick={() => onRemove(service.id)}>
+                  <button disabled={service.read_only} className="icon-btn danger-hover" title="Remove service" onClick={() => onRemove(service.id)}>
                     <Trash2 size={15} />
                   </button>
                 </div>

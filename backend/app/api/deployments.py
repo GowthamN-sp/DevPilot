@@ -7,6 +7,7 @@ from app.security import current_user
 from app.services.deployment_sync import sync_vercel_deployments
 from app.monitoring.release_correlator import assess_release
 from app.integrations.crypto import CredentialEncryptionError
+from app.core.config import settings
 
 router = APIRouter(prefix="/api/deployments", tags=["deployments"])
 
@@ -69,6 +70,7 @@ def get_deployment(deployment_id: int, db: Session = Depends(get_db), user: User
     ))
     if not row:
         raise HTTPException(404, "Deployment not found")
-    assess_release(db, row)
-    db.commit()
+    if not settings.public_demo:
+        assess_release(db, row)
+        db.commit()
     return deployment_out(row)

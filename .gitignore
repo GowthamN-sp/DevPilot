@@ -1,6 +1,8 @@
 .env
 **/.env
 .venv/
+.cloud-venv/
+.tool-cache/
 __pycache__/
 *.py[cod]
 .pytest_cache/

@@ -3,6 +3,7 @@ from datetime import timedelta, timezone
 from statistics import median
 from sqlalchemy import select
 from app.models import Deployment, HealthResult, Incident
+from app.notifications.service import release_event
 
 def _aware(value):
     if value is None:
@@ -10,6 +11,9 @@ def _aware(value):
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
 
 def assess_release(db, deployment: Deployment):
+    previous_assessment = deployment.release_assessment
+    if deployment.state in ("error", "failed") and previous_assessment != "deployment_failed":
+        release_event(db, deployment, "deployment_failed")
     if not deployment.service_id or not deployment.created_at:
         deployment.release_assessment = "not_assessed"
         deployment.release_summary = "No monitored service could be matched to this deployment."
@@ -55,6 +59,8 @@ def assess_release(db, deployment: Deployment):
     latency_regression = bool(baseline and recent and median(recent) >= max(median(baseline) * 2, median(baseline) + 100))
     if unhealthy or latency_regression:
         deployment.release_assessment = "possible_regression"
+        if previous_assessment != "possible_regression":
+            release_event(db, deployment, "performance_regression")
         reasons = []
         if unhealthy:
             reasons.append(f"{len(unhealthy)} unhealthy checks followed the release")

@@ -12,20 +12,14 @@ async def request_json(method: str, url: str, token: str, *, provider: str, para
     elif provider == "render":
         headers["Authorization"] = f"Bearer {token}"
     try:
-        async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False) as client:
+        async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False, trust_env=False) as client:
             response = await client.request(method, url, headers=headers, params=params)
     except httpx.RequestError as exc:
         raise ValueError(f"Could not reach {provider.title()} API: {exc.__class__.__name__}.") from exc
     if response.status_code == 401 or response.status_code == 403:
         raise ValueError(f"{provider.title()} rejected this credential or its permissions (HTTP {response.status_code}).")
     if response.status_code >= 400:
-        message = "Provider API request failed"
-        try:
-            body = response.json()
-            message = body.get("message") or body.get("error") or message
-        except Exception:
-            pass
-        raise ValueError(f"{provider.title()}: {message} (HTTP {response.status_code}).")
+        raise ValueError(f"{provider.title()} API request failed (HTTP {response.status_code}).")
     return response.json()
 
 async def verify_and_describe(provider: str, token: str):

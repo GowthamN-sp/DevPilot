@@ -17,6 +17,8 @@ router = APIRouter()
 
 @router.post("/api/recovery/demo/restart")
 def restart_demo(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    if settings.environment != "development" or settings.public_demo:
+        raise HTTPException(403, "Docker recovery is available only in local development")
     compose=Path(settings.demo_compose_file).resolve()
     try:
         result=subprocess.run(["docker","compose","-f",str(compose),"restart","demo-app"],
@@ -25,5 +27,5 @@ def restart_demo(db: Session = Depends(get_db), user: User = Depends(current_use
         audit(db,user.id,"recovery.demo.restart","devpilot-demo","User-approved local demo restart")
         return {"ok":True,"message":"Demo service restart requested"}
     except Exception as exc:
-        raise HTTPException(503,f"Demo restart failed: {exc}")
+        raise HTTPException(503,"Demo restart failed; check the local Docker service") from None
 

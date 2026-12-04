@@ -1,14 +1,21 @@
-from pydantic import BaseModel, EmailStr, Field, HttpUrl, ConfigDict
+from pydantic import BaseModel, EmailStr, Field, HttpUrl, ConfigDict, field_validator
 from typing import Literal
 
 class RegisterIn(BaseModel):
     email: EmailStr
     full_name: str = Field(min_length=1, max_length=120)
-    password: str = Field(min_length=10, max_length=128)
+    password: str = Field(min_length=10, max_length=72)
+
+    @field_validator("password")
+    @classmethod
+    def bounded_password(cls, value):
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Password exceeds bcrypt byte limit")
+        return value
 
 class LoginIn(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(min_length=1, max_length=72)
 
 class UserOut(BaseModel):
     id: int
@@ -38,6 +45,9 @@ class ServiceIn(BaseModel):
     dependency: str = Field(default="", max_length=120)
 
 class ServiceOut(BaseModel):
+    read_only: bool = False
+    simulated: bool = False
+    stale: bool = True
     id: int
     project_id: int
     name: str

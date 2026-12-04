@@ -17,6 +17,8 @@ router = APIRouter()
 
 @router.post("/api/auth/register", response_model=TokenOut)
 def register(payload: RegisterIn, db: Session = Depends(get_db)):
+    if settings.public_demo:
+        raise HTTPException(403, "Registration is disabled in public demo mode")
     email = payload.email.lower()
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(409, "An account with this email already exists")
@@ -26,6 +28,8 @@ def register(payload: RegisterIn, db: Session = Depends(get_db)):
 
 @router.post("/api/auth/login", response_model=TokenOut)
 def login(payload: LoginIn, db: Session = Depends(get_db)):
+    if settings.public_demo:
+        raise HTTPException(403, "Use the restricted demo session")
     user = db.scalar(select(User).where(User.email == payload.email.lower()))
     if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(401, "Incorrect email or password")
@@ -34,4 +38,17 @@ def login(payload: LoginIn, db: Session = Depends(get_db)):
 @router.get("/api/auth/me", response_model=UserOut)
 def me(user: User = Depends(current_user)):
     return user
+
+@router.get("/api/config")
+def public_config():
+    return {"public_demo": settings.public_demo, "monitor_interval_seconds": settings.monitor_interval_seconds}
+
+@router.post("/api/auth/demo", response_model=TokenOut)
+def demo_session(db: Session = Depends(get_db)):
+    if not settings.public_demo:
+        raise HTTPException(404, "Demo mode is disabled")
+    user = db.scalar(select(User).where(User.email == settings.demo_email))
+    if not user or user.full_name != "DevPilot Fictional Demo":
+        raise HTTPException(503, "Demo data has not been seeded")
+    return {"access_token": create_token(user.id), "user": user}
 

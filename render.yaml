@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: devpilot-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m app.cloud_start
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.14
+      - key: ENVIRONMENT
+        value: production
+      - key: PUBLIC_DEMO
+        value: "true"
+      # Demo never sends mail. Add private Resend credentials only for non-demo use.
+      - key: EMAIL_NOTIFICATIONS_ENABLED
+        value: "false"
+      - key: EMAIL_PROVIDER
+        value: resend
+      - key: NOTIFICATION_BATCH_SIZE
+        value: "10"
+      - key: NOTIFICATION_WORKER_INTERVAL_SECONDS
+        value: "10"
+      - key: NOTIFICATION_MAX_RETRIES
+        value: "4"
+      - key: NOTIFICATION_DEFAULT_COOLDOWN_MINUTES
+        value: "30"
+      - key: NOTIFICATION_DAILY_GLOBAL_LIMIT
+        value: "90"
+      - key: NOTIFICATION_DAILY_USER_LIMIT
+        value: "20"
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FRONTEND_ORIGIN
+        sync: false

@@ -8,7 +8,7 @@ function dateLabel(value) {
   return value ? new Date(value).toLocaleString() : "Date unavailable";
 }
 
-export default function DeploymentsPage() {
+export default function DeploymentsPage({readOnly = false}) {
   const [items, setItems] = useState([]);
   const [selected, setSelected] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -54,7 +54,7 @@ export default function DeploymentsPage() {
         <div><h2>Deployment intelligence</h2><p className="muted">Vercel releases, source commits and post-release service health.</p></div>
         <div className="deployment-actions">
           <button className="btn secondary" onClick={refresh} disabled={loading}><RefreshCw size={15}/> Refresh</button>
-          <button className="btn primary" onClick={sync} disabled={busy}><Rocket size={15}/>{busy ? "Working…" : "Sync Vercel deployments"}</button>
+          <button className="btn primary" onClick={sync} disabled={busy || readOnly}><Rocket size={15}/>{busy ? "Working…" : "Sync Vercel deployments"}</button>
         </div>
       </div>
       <div className="deployment-info"><Activity size={17}/><span>Sync uses your connected Vercel account. GitHub commit enrichment is added when a matching GitHub connection and repository metadata are available.</span></div>

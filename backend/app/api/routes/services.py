@@ -11,6 +11,7 @@ from app.schemas import RegisterIn, LoginIn, TokenOut, UserOut, ProjectIn, Proje
 from app.security import hash_password, verify_password, create_token, current_user
 from app.monitor import check_service
 from app.url_safety import validate_monitor_url
+from app.redaction import redact_text
 from app.api.routes.common import audit, owned_project, service_dict
 
 router = APIRouter()
@@ -57,10 +58,12 @@ def service_history(service_id: int, db: Session = Depends(get_db), user: User =
     if not service: raise HTTPException(404,"Service not found")
     owned_project(db,service.project_id,user.id)
     rows=db.scalars(select(HealthResult).where(HealthResult.service_id==service_id).order_by(HealthResult.checked_at.desc()).limit(50)).all()
-    return [{"status":r.status,"response_ms":r.response_ms,"http_status":r.http_status,"error":r.error,"checked_at":r.checked_at.isoformat()} for r in reversed(rows)]
+    return [{"status":r.status,"response_ms":r.response_ms,"http_status":r.http_status,"error":redact_text(r.error),"checked_at":r.checked_at.isoformat()} for r in reversed(rows)]
 
 @router.get("/api/services/{service_id}/logs")
 def service_logs(service_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    if settings.environment != "development" or settings.public_demo:
+        raise HTTPException(403, "Docker logs are available only in local development")
     service=db.get(Service,service_id)
     if not service: raise HTTPException(404,"Service not found")
     owned_project(db,service.project_id,user.id)
@@ -72,9 +75,9 @@ def service_logs(service_id: int, db: Session = Depends(get_db), user: User = De
                               capture_output=True,text=True,timeout=10,check=False)
         output=(result.stdout + result.stderr)[-12000:]
         if result.returncode != 0: raise RuntimeError(output or "Docker logs unavailable")
-        return {"logs":output}
+        return {"logs":redact_text(output)}
     except Exception as exc:
-        raise HTTPException(503,f"Could not read demo logs: {exc}")
+        raise HTTPException(503,"Could not read local demo logs") from None
 
 @router.patch("/api/services/{service_id}/enabled")
 def set_service_enabled(service_id: int, enabled: bool, db: Session = Depends(get_db), user: User = Depends(current_user)):
@@ -106,7 +109,7 @@ def service_summary(service_id: int, db: Session = Depends(get_db), user: User =
         "uptime_percent": round((up / total) * 100, 2) if total else None,
         "history": [{
             "status": h.status, "response_ms": h.response_ms,
-            "http_status": h.http_status, "error": h.error,
+            "http_status": h.http_status, "error": redact_text(h.error),
             "checked_at": h.checked_at.isoformat()
         } for h in reversed(history)]
     }

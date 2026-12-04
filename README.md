@@ -1,74 +1,58 @@
 # DevPilot
 
-A freelancer-focused application monitoring, incident investigation and controlled recovery workspace.
+Application monitoring, incident management and release intelligence for developers managing several applications.
 
-## Status
-This repository is a runnable, production-oriented MVP foundation. Authentication, application/service management, HTTP monitoring, incident lifecycle, dashboard metrics, local demo recovery and audit events are implemented. GitHub/Vercel integrations and Vercel deployment history are implemented; external AI investigation remains an extension point.
+DevPilot brings endpoint health, incidents and deployment evidence into one dark dashboard. It helps answer which service needs attention, when its state changed, and whether a recent release coincided with a regression.
 
-## Stack
-- Frontend: React, Vite, JavaScript, React Router, Recharts, Lucide
-- Backend: FastAPI, SQLAlchemy 2, Pydantic, JWT authentication
-- Database: PostgreSQL (Docker Compose); SQLite supported for quick local development
-- Monitoring: lightweight asyncio polling worker
-- Local recovery: allowlisted Docker Compose action for the bundled demo service only
+## Implemented features
 
-## Quick start (Windows PowerShell)
-1. Install Docker Desktop and ensure the engine is running.
-2. Optionally copy the root `.env.example` to `.env` for Docker Compose settings; change the local PostgreSQL password before using it beyond your machine. Copy `backend/.env.example` to `backend/.env` and replace `SECRET_KEY` with a long random value.
-3. Start PostgreSQL and the demo service:
-   ```powershell
-   docker compose up -d db demo-app
-   ```
-4. Backend:
-   ```powershell
-   cd backend
-   py -3.11 -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   pip install -r requirements.txt
-   Copy-Item .env.example .env
-   alembic upgrade head
-   uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-   ```
-5. Frontend (new terminal):
-   ```powershell
-   cd frontend
-   npm install
-   copy .env.example .env
-   npm run dev
-   ```
-6. Open http://127.0.0.1:5173 and register an account.
+- Account authentication and owner-isolated application workspaces.
+- HTTP health checks, latency history, dependency maps and incident resolution.
+- Bounded asynchronous polling with persisted results and deduplicated outage incidents.
+- Encrypted GitHub, Vercel and Render credentials; provider resource discovery and import.
+- Vercel release synchronization, GitHub commit enrichment and evidence-based release correlation.
+- Allowlisted Docker recovery and logs for the bundled local demo.
+- Optional verified-recipient email notifications through Resend, with transactional outbox, delivery history, retries, quotas and per-event preferences.
+- Registration-free, read-only public demo with fictional applications, incidents, releases and response history.
+- Production configuration for Vercel, Render and Neon; SQLite and Docker Compose remain available locally.
 
-Backend API docs: http://127.0.0.1:8000/docs
+## Technology
 
-## SQLite alternative
-If you want to run without Docker/PostgreSQL, set `DATABASE_URL=sqlite:///./devpilot.db` in `backend/.env`. The demo container recovery and logs still require Docker.
+React 18, Vite, React Router, Recharts and Lucide; Python 3.11, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL/SQLite, HTTPX, PyJWT, bcrypt and Fernet.
 
-## Security notes
-- Set a unique, long `SECRET_KEY`; never commit `.env`.
-- JWT access tokens are used for this local MVP. For a public SaaS deployment, move to short-lived access tokens plus secure HttpOnly refresh cookies, rate limiting, email verification, password reset, CSRF protections where cookie auth is used, managed secrets and HTTPS.
-- The local recovery API only restarts the named `devpilot-demo` Compose service. It does not accept shell commands or arbitrary container names.
-- Never expose the local backend or Docker socket to the public internet.
-- AI/provider credentials are not requested or stored in this MVP.
-- Monitoring endpoints should be URLs you own or are authorized to monitor. Avoid internal/private IP targets; add strict egress/SSRF controls before public multi-tenant deployment.
+## Architecture
 
-## Project layout
-See `docs/ARCHITECTURE.md`.
-
-## Verification
-```powershell
-cd backend
-pytest
-```
-Frontend:
-```powershell
-cd frontend
-npm run build
+```mermaid
+flowchart LR
+    Browser[React SPA / Vercel] --> API[FastAPI / Render]
+    API --> DB[(PostgreSQL / Neon)]
+    Worker[Async polling in API process] --> DB
+    Worker --> Targets[Approved public HTTP endpoints]
+    API --> Providers[GitHub / Vercel / Render APIs]
+    Mail[Optional outbox worker] --> DB
+    Mail --> Resend[Resend HTTPS API]
 ```
 
-## Roadmap
-1. OAuth/provider integrations (GitHub, Vercel, Render, Supabase)
-2. AI investigation adapters with evidence citations and redaction
-3. Isolated patch generation and GitHub PR workflow
-4. Remote recovery through scoped provider APIs / installed agents
-5. Teams, billing, notifications, rate limits and SaaS deployment hardening
-\n\n## Phase 3 — Deployment Intelligence\nSee [Phase 3 setup and matching behavior](docs/PHASE3-DEPLOYMENT-INTELLIGENCE.md). Apply migrations with `alembic upgrade head` before restarting the backend.\n
+Monitoring and optional email delivery workers run inside one backend process. The email worker claims committed outbox deliveries; provider calls never run inside incident transactions or API handlers. Each check validates all resolved addresses and connects to a validated IP with the original hostname for HTTP and TLS. Redirects are blocked. PostgreSQL transaction advisory locks prevent simultaneous checks of the same service across processes. Local SQLite uses process-level overlap protection.
+
+## Security
+
+Bearer JWTs have required expiration; passwords use bcrypt. Production rejects development secrets, non-TLS databases, wildcard origins and local monitoring. Provider credentials stay on the backend and use a separate Fernet encryption key. Public demo mutations, provider connections and Docker actions are denied by the API. Monitoring uses exact host approval, public-IP validation, connection pinning, deadlines, bounded concurrency and response limits.
+
+## Honest limitations
+
+Render free hosting sleeps when idle, so checks pause and can miss incidents. Recorded timestamps and stale indicators describe the last observation; they do not imply continuous uptime. Demo history is simulated. Release correlation does not establish causation. AI investigation and automatic rollback remain outside this phase. Email notifications are optional and disabled by default; the public demo never sends email.
+
+Rate limits are bounded and process-local; the cloud startup deliberately uses one worker and conservative shared quotas behind Render's proxy. Browser tokens remain in localStorage. Email verification, password recovery, refresh sessions, managed retention, restore drills and independent penetration testing remain future work. This is a portfolio demo, not an always-on monitoring SLA.
+
+## Project information
+
+Maintainer: [GowthamN-sp](https://github.com/GowthamN-sp). Repository: [DevPilot](https://github.com/GowthamN-sp/DevPilot).
+
+- [Local development](docs/LOCAL_DEVELOPMENT.md)
+- [Deployment instructions](docs/DEPLOYMENT.md)
+- [Deployment readiness and verification](DEPLOYMENT_READINESS.md)
+- [Security boundaries](docs/SECURITY.md)
+- [Email notifications and API](docs/NOTIFICATIONS.md)
+
+No screenshots were present in the repository at the time of this update.

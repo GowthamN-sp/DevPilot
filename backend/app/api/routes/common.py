@@ -22,7 +22,14 @@ def owned_project(db, project_id, user_id):
     return project
 
 def service_dict(s):
+    checked = s.last_checked_at
+    if checked and checked.tzinfo is None:
+        checked = checked.replace(tzinfo=timezone.utc)
+    simulated = s.url.split("/")[2].endswith(".example") if "://" in s.url else False
     return {"id":s.id, "project_id":s.project_id, "name":s.name, "service_type":s.service_type,
             "url":s.url, "dependency":s.dependency, "enabled":s.enabled, "status":s.status,
-            "response_ms":s.response_ms, "last_checked_at":s.last_checked_at.isoformat() if s.last_checked_at else None}
+            "response_ms":s.response_ms, "last_checked_at":checked.isoformat() if checked else None,
+            "simulated": simulated,
+            "read_only": settings.public_demo,
+            "stale": not checked or (datetime.now(timezone.utc)-checked).total_seconds() > max(90, settings.monitor_interval_seconds * 3)}
 
