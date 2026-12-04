@@ -1,74 +1,50 @@
 # DevPilot
 
-A freelancer-focused application monitoring, incident investigation and controlled recovery workspace.
+DevPilot is a monitoring and release intelligence dashboard for developers who manage several applications. It brings service health, incident history, and deployment activity into one workspace so you can see what changed and investigate when something goes wrong.
 
-## Status
-This repository is a runnable, production-oriented MVP foundation. Authentication, application/service management, HTTP monitoring, incident lifecycle, dashboard metrics, local demo recovery and audit events are implemented. GitHub/Vercel integrations and Vercel deployment history are implemented; external AI investigation remains an extension point.
+[Explore the live demo](https://devpilot-demo-tau.vercel.app) · [API health check](https://devpilot-api-saww.onrender.com/health)
 
-## Stack
-- Frontend: React, Vite, JavaScript, React Router, Recharts, Lucide
-- Backend: FastAPI, SQLAlchemy 2, Pydantic, JWT authentication
-- Database: PostgreSQL (Docker Compose); SQLite supported for quick local development
-- Monitoring: lightweight asyncio polling worker
-- Local recovery: allowlisted Docker Compose action for the bundled demo service only
+Choose **Explore the public demo** to enter without creating an account. The demo uses read-only, simulated data for applications, incidents, and releases. The first visit after inactivity may take longer while the backend wakes up.
 
-## Quick start (Windows PowerShell)
-1. Install Docker Desktop and ensure the engine is running.
-2. Optionally copy the root `.env.example` to `.env` for Docker Compose settings; change the local PostgreSQL password before using it beyond your machine. Copy `backend/.env.example` to `backend/.env` and replace `SECRET_KEY` with a long random value.
-3. Start PostgreSQL and the demo service:
-   ```powershell
-   docker compose up -d db demo-app
-   ```
-4. Backend:
-   ```powershell
-   cd backend
-   py -3.11 -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   pip install -r requirements.txt
-   Copy-Item .env.example .env
-   alembic upgrade head
-   uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-   ```
-5. Frontend (new terminal):
-   ```powershell
-   cd frontend
-   npm install
-   copy .env.example .env
-   npm run dev
-   ```
-6. Open http://127.0.0.1:5173 and register an account.
+## What DevPilot does
 
-Backend API docs: http://127.0.0.1:8000/docs
+| Feature | How it helps |
+| --- | --- |
+| Uptime and latency monitoring | Run HTTP health checks on approved endpoints, inspect response times, and see when each service was last checked. |
+| Incident management | Review outages, slow responses, and recoveries alongside service history and dependencies. |
+| Release intelligence | Sync Vercel deployment history, enrich releases with GitHub commit details, and compare changes in service health around a deployment. |
+| Provider integrations | Browse resources from GitHub, Vercel, and Render in a private workspace. |
+| Email notifications | Send configurable downtime, recovery, latency, incident, and deployment alerts through Resend in a private workspace. |
+| Local recovery and audit history | Inspect logs and restart the bundled Docker demo service. Review recorded operational actions in the audit log. |
 
-## SQLite alternative
-If you want to run without Docker/PostgreSQL, set `DATABASE_URL=sqlite:///./devpilot.db` in `backend/.env`. The demo container recovery and logs still require Docker.
+## Architecture
 
-## Security notes
-- Set a unique, long `SECRET_KEY`; never commit `.env`.
-- JWT access tokens are used for this local MVP. For a public SaaS deployment, move to short-lived access tokens plus secure HttpOnly refresh cookies, rate limiting, email verification, password reset, CSRF protections where cookie auth is used, managed secrets and HTTPS.
-- The local recovery API only restarts the named `devpilot-demo` Compose service. It does not accept shell commands or arbitrary container names.
-- Never expose the local backend or Docker socket to the public internet.
-- AI/provider credentials are not requested or stored in this MVP.
-- Monitoring endpoints should be URLs you own or are authorized to monitor. Avoid internal/private IP targets; add strict egress/SSRF controls before public multi-tenant deployment.
+| Layer | Technology |
+| --- | --- |
+| Dashboard | React, Vite, Recharts, Vercel |
+| API and monitoring | FastAPI, SQLAlchemy, Render |
+| Persistent storage | PostgreSQL, Neon, Alembic |
+| Email delivery | PostgreSQL transactional outbox, background worker, Resend |
+| Local development | Docker Compose for PostgreSQL and the demo service |
 
-## Project layout
-See `docs/ARCHITECTURE.md`.
+The API records monitor results, incidents, and release data in PostgreSQL. When a configured event qualifies for an alert, DevPilot saves a delivery job in the database. The background worker sends it through Resend with retries, cooldowns, and delivery history.
 
-## Verification
-```powershell
-cd backend
-pytest
-```
-Frontend:
-```powershell
-cd frontend
-npm run build
-```
+Monitoring enforces an explicit hostname allowlist, validates resolved addresses, and applies request timeouts and response limits. Provider credentials stay on the backend. The API blocks write operations and provider connections in public demo mode.
 
-## Roadmap
-1. OAuth/provider integrations (GitHub, Vercel, Render, Supabase)
-2. AI investigation adapters with evidence citations and redaction
-3. Isolated patch generation and GitHub PR workflow
-4. Remote recovery through scoped provider APIs / installed agents
-5. Teams, billing, notifications, rate limits and SaaS deployment hardening
-\n\n## Phase 3 — Deployment Intelligence\nSee [Phase 3 setup and matching behavior](docs/PHASE3-DEPLOYMENT-INTELLIGENCE.md). Apply migrations with `alembic upgrade head` before restarting the backend.\n
+## Demo scope
+
+The hosted demo runs on Render Free, so monitoring pauses when the service sleeps. Email delivery and provider connections are available in a configured private workspace. Recovery actions support the bundled local Docker demo. AI investigation is planned.
+
+## Developer documentation
+
+The deployed version uses [`feature/cloud-readiness`](https://github.com/GowthamN-sp/DevPilot/tree/feature/cloud-readiness).
+
+| Guide | What it covers |
+| --- | --- |
+| [Local development](https://github.com/GowthamN-sp/DevPilot/blob/feature/cloud-readiness/docs/LOCAL_DEVELOPMENT.md) | Local services, configuration, and development workflow |
+| [Deployment](https://github.com/GowthamN-sp/DevPilot/blob/feature/cloud-readiness/docs/DEPLOYMENT.md) | Vercel, Render, Neon, and deployment verification |
+| [Notifications](https://github.com/GowthamN-sp/DevPilot/blob/feature/cloud-readiness/docs/NOTIFICATIONS.md) | Recipient verification, alert rules, and delivery behavior |
+
+## Author
+
+**Gowtham N** · [GitHub](https://github.com/GowthamN-sp) · [LinkedIn](https://www.linkedin.com/in/gowtham--n/)
